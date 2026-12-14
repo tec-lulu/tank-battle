@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="坦克大战 Tank Battle —— 一款使用 HTML5 Canvas 打造的经典街机风坦克对战游戏，支持键盘与触屏操作。">
+  <meta name="theme-color" content="#080b12">
+  <title>坦克大战 · Tank Battle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101826'/%3E%3Cg fill='%23ffb020'%3E%3Crect x='5' y='9' width='5' height='17' rx='1.5'/%3E%3Crect x='22' y='9' width='5' height='17' rx='1.5'/%3E%3Crect x='9' y='11' width='14' height='13' rx='3'/%3E%3Ccircle cx='16' cy='17.5' r='3.5' fill='%23101826'/%3E%3Crect x='14.2' y='3' width='3.6' height='9' rx='1.4'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="4" height="15" rx="1.5"/><rect x="17.5" y="5.5" width="4" height="15" rx="1.5"/><rect x="6.5" y="7.2" width="11" height="11.5" rx="2.8"/><circle cx="12" cy="12.6" r="3.1" fill="#201504"/><rect x="10.5" y="1.4" width="3" height="6.4" rx="1.3"/></svg>
+        </span>
+        <div class="brand-text">
+          <h1>坦克大战</h1>
+          <span>TANK BATTLE</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="chip-btn" id="btnHelp" title="查看玩法说明">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 12.4a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm1.4-4.1c-.6.4-.8.7-.8 1.3v.3h-1.5v-.4c0-1 .4-1.6 1.1-2.1.5-.4.8-.7.8-1.2 0-.6-.5-1-1.1-1-.7 0-1.2.5-1.2 1.2H7.2C7.2 7 8.3 6 10 6c1.7 0 2.8 1 2.8 2.3 0 .9-.5 1.5-1.4 2Z"/></svg>
+          <span>玩法</span>
+        </button>
+        <button type="button" class="chip-btn" id="btnPause" title="暂停 / 继续 (P)" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 4h3.2v12H5.5zM11.3 4h3.2v12h-3.2z"/></svg>
+          <span id="pauseLabel">暂停</span>
+        </button>
+        <button type="button" class="chip-btn" id="btnSound" title="开关音效 (M)">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.3v11.6l-4-3.3H3a1 1 0 0 1-1-1V8.5a1 1 0 0 1 1-1Zm10.2-.6a5 5 0 0 1 0 6.2l-1.2-1a3.5 3.5 0 0 0 0-4.2l1.2-1Zm2.2-1.9a8 8 0 0 1 0 10l-1.2-1a6.5 6.5 0 0 0 0-8l1.2-1Z"/></svg>
+          <span id="soundLabel">音效 开</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="game-wrap" aria-label="游戏区域">
+        <div class="canvas-shell" id="canvasShell">
+          <canvas id="game" width="540" height="540" role="img" aria-label="坦克大战游戏画面"></canvas>
+          <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-live="polite"></div>
+        </div>
+
+        <div class="touch-controls" id="touchControls" aria-label="触屏操作">
+          <div class="dpad">
+            <button type="button" class="dpad-btn up" data-dir="0" aria-label="向上">
+              <svg viewBox="0 0 24 24"><path d="M12 6l7 8H5z"/></svg>
+            </button>
+            <button type="button" class="dpad-btn left" data-dir="3" aria-label="向左">
+              <svg viewBox="0 0 24 24"><path d="M6 12l8-7v14z"/></svg>
+            </button>
+            <span class="dpad-center" aria-hidden="true"></span>
+            <button type="button" class="dpad-btn right" data-dir="1" aria-label="向右">
+              <svg viewBox="0 0 24 24"><path d="M18 12l-8 7V5z"/></svg>
+            </button>
+            <button type="button" class="dpad-btn down" data-dir="2" aria-label="向下">
+              <svg viewBox="0 0 24 24"><path d="M12 18l-7-8h14z"/></svg>
+            </button>
+          </div>
+          <button type="button" class="fire-btn" id="fireBtn" aria-label="开火">
+            <span>开火</span>
+            <small>FIRE</small>
+          </button>
+        </div>
+      </section>
+
+      <aside class="hud" aria-label="游戏信息">
+        <section class="panel score-panel">
+          <div class="panel-title">得分 <span>SCORE</span></div>
+          <div class="score-value mono" id="scoreVal">000000</div>
+          <div class="high-row"><span>历史最高分</span><b class="mono" id="highVal">000000</b></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">作战状态 <span>STATUS</span></div>
+          <div class="level-line">
+            <span class="stat-label">关卡</span>
+            <b id="levelVal">第 1 关 · 初次交锋</b>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">生命</span>
+            <span class="lives" id="livesVal"></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">火力</span>
+            <span class="gun" id="gunVal"><i></i><i></i><i></i><b>Lv.1</b></span>
+          </div>
+          <div class="enemy-block">
+            <div class="enemy-head">
+              <span class="stat-label">剩余敌军</span>
+              <b><span class="mono" id="enemyNum">16</span> 辆</b>
+            </div>
+            <div class="pips" id="enemyPips" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <section class="panel buffs-panel">
+          <div class="panel-title">生效道具 <span>BUFFS</span></div>
+          <div class="buffs" id="buffs"></div>
+        </section>
+
+        <section class="panel keys-panel">
+          <div class="panel-title">操作 <span>CONTROLS</span></div>
+          <div class="key-row"><span>移动</span><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>方向键</kbd></span></div>
+          <div class="key-row"><span>开火</span><span><kbd>空格</kbd> / <kbd>J</kbd></span></div>
+          <div class="key-row"><span>暂停</span><span><kbd>P</kbd> / <kbd>Esc</kbd></span></div>
+          <div class="key-row"><span>静音</span><span><kbd>M</kbd></span></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="panel legend" aria-label="道具图鉴">
+      <div class="legend-head">
+        <div class="panel-title">道具图鉴 <span>POWER-UPS</span></div>
+        <span class="legend-tip">击毁带有<b>金色光环</b>的敌方坦克会掉落道具，驾驶坦克碾过即可拾取</span>
+      </div>
+      <div class="legend-grid">
+        <div class="legend-item">
+          <span class="badge" style="--c:#ffd43b">★</span>
+          <div><b>火力升级</b><small>提升弹量与射速，满级可击穿钢板</small></div>
+        </div>
+        <div class="legend-item">
+          <span class="badge" style="--c:#22d3ee">盾</span>
+          <div><b>能量护盾</b><small>8 秒内免疫敌方炮火</small></div>
+        </div>
+        <div class="legend-item">
+          <span class="badge" style="--c:#c084fc">钟</span>
+          <div><b>时间冻结</b><small>冻结全部敌方坦克 6 秒</small></div>
+        </div>
+        <div class="legend-item">
+          <span class="badge" style="--c:#fb923c">墙</span>
+          <div><b>基地钢化</b><small>基地围墙变为钢板 15 秒</small></div>
+        </div>
+        <div class="legend-item">
+          <span class="badge" style="--c:#f87171">爆</span>
+          <div><b>全屏爆破</b><small>立即摧毁场上所有敌方坦克</small></div>
+        </div>
+        <div class="legend-item">
+          <span class="badge" style="--c:#4ade80">命</span>
+          <div><b>备用坦克</b><small>生命 +1，多一次机会</small></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>HTML5 Canvas 打造 · 无需联网即可游玩</span>
+      <span class="dot">·</span>
+      <span>五关战役 · 六种道具 · 四类敌军</span>
+    </footer>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
